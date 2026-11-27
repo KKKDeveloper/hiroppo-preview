@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#EEF6E4"/>
+  <!-- 茎 -->
+  <path d="M262 300 C 280 360, 300 400, 336 438" fill="none" stroke="#3E8A3A" stroke-width="18" stroke-linecap="round"/>
+  <!-- 四つ葉（ハート型の葉を4枚） -->
+  <g fill="#5DB34F" stroke="#3E8A3A" stroke-width="6" stroke-linejoin="round">
+    <path id="leaf" d="M256 270 C 196 226, 160 166, 200 128 C 226 104, 252 120, 256 146 C 260 120, 286 104, 312 128 C 352 166, 316 226, 256 270 Z"/>
+    <use href="#leaf" transform="rotate(90 256 270)"/>
+    <use href="#leaf" transform="rotate(180 256 270)"/>
+    <use href="#leaf" transform="rotate(270 256 270)"/>
+  </g>
+  <!-- 葉のすじ -->
+  <g stroke="#8FD07F" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8">
+    <path d="M256 250 L256 168"/>
+    <path d="M276 270 L358 270"/>
+    <path d="M256 290 L256 372"/>
+    <path d="M236 270 L154 270"/>
+  </g>
+  <!-- テントウムシ -->
+  <g transform="rotate(-12 256 262)">
+    <!-- 触角 -->
+    <path d="M240 196 C 230 172, 214 164, 202 166" fill="none" stroke="#222" stroke-width="7" stroke-linecap="round"/>
+    <path d="M272 196 C 282 172, 298 164, 310 166" fill="none" stroke="#222" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="200" cy="166" r="9" fill="#222"/>
+    <circle cx="312" cy="166" r="9" fill="#222"/>
+    <!-- 頭 -->
+    <circle cx="256" cy="214" r="38" fill="#222"/>
+    <circle cx="241" cy="206" r="8" fill="#FFFFFF"/>
+    <circle cx="271" cy="206" r="8" fill="#FFFFFF"/>
+    <circle cx="243" cy="208" r="3.5" fill="#222"/>
+    <circle cx="269" cy="208" r="3.5" fill="#222"/>
+    <!-- 体 -->
+    <ellipse cx="256" cy="278" rx="74" ry="66" fill="#E8412F" stroke="#222" stroke-width="6"/>
+    <path d="M256 214 L256 343" stroke="#222" stroke-width="6"/>
+    <circle cx="222" cy="258" r="12" fill="#222"/>
+    <circle cx="290" cy="258" r="12" fill="#222"/>
+    <circle cx="214" cy="300" r="10" fill="#222"/>
+    <circle cx="298" cy="300" r="10" fill="#222"/>
+    <circle cx="240" cy="324" r="8" fill="#222"/>
+    <circle cx="272" cy="324" r="8" fill="#222"/>
+    <!-- つや -->
+    <ellipse cx="220" cy="236" rx="16" ry="9" fill="#FFFFFF" opacity="0.45" transform="rotate(-30 220 236)"/>
+    <!-- ほっぺ -->
+    <circle cx="230" cy="226" r="6" fill="#FF9A8A" opacity="0.9"/>
+    <circle cx="282" cy="226" r="6" fill="#FF9A8A" opacity="0.9"/>
+  </g>
+</svg>
