@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#2F7A3B">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'">
   <title>ひろってポイント（試作）</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -19,45 +20,56 @@
   <header class="top">
     <img src="icon.svg" alt="" class="logo" width="40" height="40">
     <div class="title">
-      <span class="sub">高校生の探究チーム（試作）</span>
+      <span class="sub" id="hdrSub">高校生の探究チーム（試作）</span>
       <span class="name">ひろってポイント</span>
     </div>
-    <div class="pt">
+    <div class="pt" id="hdrPt" hidden>
       <span class="sub">ポイント</span>
       <span class="num"><span id="hdrPoints">0</span><small> pt</small></span>
     </div>
   </header>
 
   <main>
-    <!-- ホーム -->
-    <section id="tab-home" class="tab active">
+    <!-- ログイン -->
+    <section id="tab-login" class="tab">
+      <div class="hero">
+        <img src="icon.svg" alt="" width="120" height="120">
+        <p>ゴミを拾ってポイントをためて、<br>地域のお店で使おう。</p>
+      </div>
+      <div id="googleArea" class="card" hidden>
+        <span class="label">Googleアカウントでログイン</span>
+        <div id="gBtn"></div>
+      </div>
+      <form id="loginForm" class="card" novalidate>
+        <span class="label">配られたIDとパスワードでログイン</span>
+        <label class="field">ID<input id="loginId" autocomplete="username" autocapitalize="none" required></label>
+        <label class="field">パスワード<input id="loginPw" type="password" autocomplete="current-password" required></label>
+        <p class="error" id="loginError" role="alert"></p>
+        <button class="btn green" type="submit">ログイン</button>
+      </form>
+    </section>
+
+    <!-- 参加者：ホーム -->
+    <section id="tab-home" class="tab">
       <div class="card green">
         <span class="label">お店の確認待ち</span>
         <span class="big">+<span id="homePending">0</span> pt</span>
-        <span class="note">専用袋を協力店か回収場所に出すと、ポイントが確定します。</span>
+        <span class="note" id="homeNote">専用袋を協力店か回収場所に出すと、ポイントが確定します。</span>
       </div>
       <div class="row2">
-        <div class="card">
-          <span class="label">今日の歩数</span>
-          <span class="mid"><span id="homeSteps">0</span> 歩</span>
-        </div>
-        <div class="card">
-          <span class="label">今日拾った袋</span>
-          <span class="mid"><span id="homeBags">0</span> 袋</span>
-        </div>
+        <div class="card"><span class="label">今日の歩数</span><span class="mid"><span id="homeSteps">0</span> 歩</span></div>
+        <div class="card"><span class="label">今日拾った袋</span><span class="mid"><span id="homeBags">0</span> 袋</span></div>
       </div>
       <button class="btn orange" data-go="report">拾ったゴミを報告する</button>
       <button class="btn outline" data-go="walk">目的地を決めて散歩する</button>
     </section>
 
-    <!-- 散歩 -->
+    <!-- 参加者：散歩 -->
     <section id="tab-walk" class="tab">
       <h2>目的地を決めて散歩</h2>
       <p class="hint" id="walkHint">地図をタップして目的地を決めてください。</p>
       <div id="map" class="map" role="application" aria-label="目的地を選ぶ地図"></div>
-      <label class="field">目的地の名前（任意）
-        <input id="destName" type="text" maxlength="30" placeholder="例：公園の入口">
-      </label>
+      <label class="field">目的地の名前（任意）<input id="destName" type="text" maxlength="30" placeholder="例：公園の入口"></label>
       <div class="row3">
         <div class="card small"><span class="label">歩数</span><span class="mid" id="walkSteps">0</span><span class="unit" id="walkStepsKind">歩</span></div>
         <div class="card small"><span class="label">歩いた距離</span><span class="mid" id="walkDist">0</span><span class="unit">m</span></div>
@@ -69,54 +81,120 @@
       <p class="hint">歩数は画面を開いている間だけ数えます。散歩中は画面が消えないようにしています。</p>
     </section>
 
-    <!-- 報告 -->
+    <!-- 参加者：報告 -->
     <section id="tab-report" class="tab">
       <h2>拾ったゴミを報告する</h2>
       <form id="reportForm" novalidate>
         <label class="field">1. 専用袋の番号（例：A-0123）
-          <input id="bagNo" type="text" inputmode="text" autocapitalize="characters" placeholder="A-0123" required>
+          <input id="bagNo" type="text" autocapitalize="characters" placeholder="A-0123" required>
         </label>
         <label class="field">2. 袋の写真を撮る
           <input id="photo" type="file" accept="image/*" capture="environment" required>
         </label>
         <img id="photoPreview" class="preview" alt="撮った写真" hidden>
-        <p class="hint">撮った日時と場所は自動で記録します。1日にもらえるのは30ptまでです。</p>
+        <p class="hint">撮った日時と場所も一緒に送ります。1日にもらえるのは30ptまでです。</p>
         <p class="error" id="reportError" role="alert"></p>
-        <button class="btn orange" type="submit">送信する（+10pt 確認待ち）</button>
+        <button class="btn orange" type="submit" id="reportSubmit">送信する（+10pt 確認待ち）</button>
       </form>
     </section>
 
-    <!-- 交換 -->
+    <!-- 参加者：交換 -->
     <section id="tab-exchange" class="tab">
       <h2>ポイントを交換する</h2>
-      <p class="hint">地域の協力店で使えます（店名・商品は仮）。</p>
+      <p class="hint">地域の協力店で使えます。</p>
       <div id="rewardList" class="list"></div>
     </section>
 
-    <!-- 履歴 -->
+    <!-- 参加者：履歴 -->
     <section id="tab-history" class="tab">
       <h2>履歴</h2>
       <div id="historyList" class="list"></div>
-      <button class="btn text" id="resetAll">試作データを消す</button>
     </section>
+
+    <!-- 協力店：確認 -->
+    <section id="tab-shopConfirm" class="tab">
+      <h2>袋を確認する</h2>
+      <form id="confirmForm" class="card" novalidate>
+        <label class="field">持ってきた専用袋の番号<input id="cfBag" autocapitalize="characters" placeholder="A-0123" required></label>
+        <button class="btn green" type="submit">確認してポイントを確定</button>
+      </form>
+      <div id="confirmResult"></div>
+      <h2>クーポンを使う</h2>
+      <form id="redeemForm" class="card" novalidate>
+        <label class="field">見せられたクーポン番号<input id="rdCode" autocapitalize="characters" placeholder="6文字" required></label>
+        <button class="btn orange" type="submit">使用済みにする</button>
+      </form>
+      <p class="status" id="redeemResult" role="status"></p>
+    </section>
+
+    <!-- 協力店：商品 -->
+    <section id="tab-shopRewards" class="tab">
+      <h2>このお店の交換商品</h2>
+      <p class="hint">商品の追加・変更は運営に連絡してください。</p>
+      <div id="shopRewardList" class="list"></div>
+    </section>
+
+    <!-- 運営：利用者 -->
+    <section id="tab-adminUsers" class="tab">
+      <h2>利用者を作る</h2>
+      <form id="userForm" class="card" novalidate>
+        <label class="field">種類
+          <select id="uRole"><option value="participant">参加者</option><option value="shop">協力店</option><option value="admin">運営</option></select>
+        </label>
+        <label class="field">ID（半角英数字）<input id="uLogin" autocapitalize="none" required></label>
+        <label class="field">呼び名<input id="uName" maxlength="20" required></label>
+        <label class="field" id="uShopWrap" hidden>お店の名前<input id="uShop" maxlength="30"></label>
+        <p class="error" id="userError" role="alert"></p>
+        <button class="btn green" type="submit">作る（パスワードは自動で作ります）</button>
+      </form>
+      <div id="pwResult"></div>
+      <h2>利用者の一覧</h2>
+      <div id="userList" class="list"></div>
+    </section>
+
+    <!-- 運営：袋 -->
+    <section id="tab-adminBags" class="tab">
+      <h2>専用袋の番号を発行する</h2>
+      <form id="bagForm" class="card" novalidate>
+        <div class="row2">
+          <label class="field">記号（英字1文字）<input id="bPrefix" maxlength="1" value="A" autocapitalize="characters"></label>
+          <label class="field">枚数<input id="bCount" type="number" min="1" max="500" value="20"></label>
+        </div>
+        <p class="error" id="bagError" role="alert"></p>
+        <button class="btn green" type="submit">発行する</button>
+      </form>
+      <div id="bagResult"></div>
+    </section>
+
+    <!-- 運営：商品 -->
+    <section id="tab-adminRewards" class="tab">
+      <h2>交換商品を足す</h2>
+      <form id="rewardForm" class="card" novalidate>
+        <label class="field">お店<select id="rShop"></select></label>
+        <label class="field">商品<input id="rItem" maxlength="30" placeholder="例：ドリンク1杯"></label>
+        <label class="field">必要なポイント<input id="rCost" type="number" min="1" max="10000" value="100"></label>
+        <p class="error" id="rewardError" role="alert"></p>
+        <button class="btn green" type="submit">足す</button>
+      </form>
+      <div id="adminRewardList" class="list"></div>
+    </section>
+
+    <!-- 運営：集計 -->
+    <section id="tab-adminStats" class="tab">
+      <h2>集計</h2>
+      <div id="statsList" class="row2"></div>
+    </section>
+
+    <button class="btn text" id="logoutBtn" hidden>ログアウト</button>
   </main>
 
-  <nav class="tabs" aria-label="画面の切り替え">
-    <button data-go="home" class="on">ホーム</button>
-    <button data-go="walk">散歩</button>
-    <button data-go="report">報告</button>
-    <button data-go="exchange">交換</button>
-    <button data-go="history">履歴</button>
-  </nav>
+  <nav class="tabs" id="tabs" aria-label="画面の切り替え" hidden></nav>
 
   <dialog id="couponDlg">
     <div class="coupon">
       <span class="label" id="cpShop"></span>
       <span class="mid" id="cpItem"></span>
-      <div class="qr" aria-label="クーポンのコード">
-        <span>クーポン番号</span>
-        <strong id="cpCode"></strong>
-      </div>
+      <div class="qr"><span>クーポン番号</span><strong id="cpCode"></strong></div>
       <p class="note">お店でこの画面を見せてください。</p>
       <button class="btn green" id="cpClose">閉じる</button>
     </div>
@@ -124,6 +202,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
