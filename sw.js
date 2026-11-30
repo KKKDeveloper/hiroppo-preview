@@ -1,5 +1,5 @@
 // 画面一式だけを保存して、電波が弱くても開けるようにする。/api と地図タイルは保存しない。
-const CACHE = 'hiroppo-v3';
+const CACHE = 'hiroppo-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'config.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

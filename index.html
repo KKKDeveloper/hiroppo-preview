@@ -40,6 +40,10 @@
         <span class="label">Googleアカウントでログイン</span>
         <div id="gBtn"></div>
       </div>
+      <div id="retryBox" class="card" hidden>
+        <p id="retryMsg" role="alert"></p>
+        <button id="retryBtn" class="btn green" type="button">やり直す</button>
+      </div>
       <form id="loginForm" class="card" novalidate>
         <span class="label">配られたIDとパスワードでログイン</span>
         <label class="field">ID<input id="loginId" autocomplete="username" autocapitalize="none" required></label>

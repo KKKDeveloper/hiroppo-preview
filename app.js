@@ -107,7 +107,11 @@ async function boot() {
     me = await api('/api/me');
   } catch (e) {
     me = null;
+    // 電波が悪いだけのときはログイン画面に戻さない（ログアウトされたように見えるため）
+    if (e.status !== 401 && localStorage.getItem(TOKEN_KEY)) return showRetry(e.message);
   }
+  $('retryBox').hidden = true;
+  $('loginForm').hidden = false;
   if (!me) return showLogin();
   const role = me.user.role;
   $('hdrSub').textContent = role === 'shop' ? `${me.user.shopName}（協力店）` : `${me.user.displayName}さん（${ROLE_NAME[role]}）`;
@@ -116,6 +120,17 @@ async function boot() {
   renderMe();
   go(TABS[role][0][0]);
 }
+function showRetry(message) {
+  showLogin();
+  $('loginForm').hidden = true;
+  $('googleArea').hidden = true;
+  $('retryMsg').textContent = message;
+  $('retryBox').hidden = false;
+}
+$('retryBtn').addEventListener('click', async (e) => {
+  busy(e.target, true);
+  try { await boot(); } finally { busy(e.target, false); }
+});
 async function refreshMe() {
   me = await api('/api/me');
   renderMe();
