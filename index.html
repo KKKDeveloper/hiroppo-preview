@@ -56,15 +56,15 @@
     <!-- 参加者：ホーム -->
     <section id="tab-home" class="tab">
       <div class="card green">
-        <span class="label">お店の確認待ち</span>
-        <span class="big">+<span id="homePending">0</span> pt</span>
-        <span class="note" id="homeNote">専用袋を協力店か回収場所に出すと、ポイントが確定します。</span>
+        <span class="label">いまのポイント</span>
+        <span class="big"><span id="homePoints">0</span> pt</span>
+        <span class="note" id="homeNote">拾ったゴミを撮って投稿すると、1回で1ptもらえます。</span>
       </div>
       <div class="row2">
         <div class="card"><span class="label">今日の歩数</span><span class="mid"><span id="homeSteps">0</span> 歩</span></div>
-        <div class="card"><span class="label">今日拾った袋</span><span class="mid"><span id="homeBags">0</span> 袋</span></div>
+        <div class="card"><span class="label">今日の投稿</span><span class="mid"><span id="homePosts">0</span> 回</span></div>
       </div>
-      <button class="btn orange" data-go="report">拾ったゴミを報告する</button>
+      <button class="btn orange" data-go="report">拾ったゴミを投稿する</button>
       <button class="btn outline" data-go="walk">目的地を決めて散歩する</button>
     </section>
 
@@ -87,18 +87,15 @@
 
     <!-- 参加者：報告 -->
     <section id="tab-report" class="tab">
-      <h2>拾ったゴミを報告する</h2>
+      <h2>拾ったゴミを投稿する</h2>
       <form id="reportForm" novalidate>
-        <label class="field">1. 専用袋の番号（例：A-0123）
-          <input id="bagNo" type="text" autocapitalize="characters" placeholder="A-0123" required>
-        </label>
-        <label class="field">2. 袋の写真を撮る
+        <label class="field">拾ったゴミの写真を撮る
           <input id="photo" type="file" accept="image/*" capture="environment" required>
         </label>
         <img id="photoPreview" class="preview" alt="撮った写真" hidden>
         <p class="hint">撮った日時と場所も一緒に送ります。1日にもらえるのは30ptまでです。</p>
         <p class="error" id="reportError" role="alert"></p>
-        <button class="btn orange" type="submit" id="reportSubmit">送信する（+10pt 確認待ち）</button>
+        <button class="btn orange" type="submit" id="reportSubmit">投稿する（+1pt）</button>
       </form>
     </section>
 
@@ -115,14 +112,8 @@
       <div id="historyList" class="list"></div>
     </section>
 
-    <!-- 協力店：確認 -->
-    <section id="tab-shopConfirm" class="tab">
-      <h2>袋を確認する</h2>
-      <form id="confirmForm" class="card" novalidate>
-        <label class="field">持ってきた専用袋の番号<input id="cfBag" autocapitalize="characters" placeholder="A-0123" required></label>
-        <button class="btn green" type="submit">確認してポイントを確定</button>
-      </form>
-      <div id="confirmResult"></div>
+    <!-- 協力店：クーポン -->
+    <section id="tab-shopRedeem" class="tab">
       <h2>クーポンを使う</h2>
       <form id="redeemForm" class="card" novalidate>
         <label class="field">見せられたクーポン番号<input id="rdCode" autocapitalize="characters" placeholder="6文字" required></label>
@@ -154,20 +145,6 @@
       <div id="pwResult"></div>
       <h2>利用者の一覧</h2>
       <div id="userList" class="list"></div>
-    </section>
-
-    <!-- 運営：袋 -->
-    <section id="tab-adminBags" class="tab">
-      <h2>専用袋の番号を発行する</h2>
-      <form id="bagForm" class="card" novalidate>
-        <div class="row2">
-          <label class="field">記号（英字1文字）<input id="bPrefix" maxlength="1" value="A" autocapitalize="characters"></label>
-          <label class="field">枚数<input id="bCount" type="number" min="1" max="500" value="20"></label>
-        </div>
-        <p class="error" id="bagError" role="alert"></p>
-        <button class="btn green" type="submit">発行する</button>
-      </form>
-      <div id="bagResult"></div>
     </section>
 
     <!-- 運営：商品 -->

@@ -5,9 +5,9 @@ const ARRIVE_M = 40;   // 目的地に着いたとみなす距離（m）
 const STRIDE_M = 0.7;  // 歩幅（歩数センサーが使えないときの推定用）
 
 const TABS = {
-  participant: [['home', 'ホーム'], ['walk', '散歩'], ['report', '報告'], ['exchange', '交換'], ['history', '履歴']],
-  shop: [['shopConfirm', '確認'], ['shopRewards', '商品']],
-  admin: [['adminUsers', '利用者'], ['adminBags', '袋'], ['adminRewards', '商品'], ['adminStats', '集計']],
+  participant: [['home', 'ホーム'], ['walk', '散歩'], ['report', '投稿'], ['exchange', '交換'], ['history', '履歴']],
+  shop: [['shopRedeem', 'クーポン'], ['shopRewards', '商品']],
+  admin: [['adminUsers', '利用者'], ['adminRewards', '商品'], ['adminStats', '集計']],
 };
 const ROLE_NAME = { participant: '参加者', shop: '協力店', admin: '運営' };
 
@@ -35,11 +35,10 @@ const ROUTES = [
   [/^\/api\/config$/, 'config'], [/^\/api\/me$/, 'me'],
   [/^\/api\/auth\/login$/, 'login'], [/^\/api\/auth\/google$/, 'google'], [/^\/api\/auth\/logout$/, 'logout'],
   [/^\/api\/reports$/, 'report'], [/^\/api\/walks$/, 'walk'], [/^\/api\/rewards$/, 'rewards'], [/^\/api\/exchange$/, 'exchange'],
-  [/^\/api\/shop\/confirm-bag$/, 'confirmBag'], [/^\/api\/shop\/redeem$/, 'redeem'], [/^\/api\/shop\/rewards$/, 'shopRewards'],
+  [/^\/api\/shop\/redeem$/, 'redeem'], [/^\/api\/shop\/rewards$/, 'shopRewards'],
   [/^\/api\/admin\/users$/, 'adminUsers', 'adminCreateUser'],
   [/^\/api\/admin\/users\/(\d+)\/reset-password$/, 'adminResetPassword'],
   [/^\/api\/admin\/users\/(\d+)\/update$/, 'adminUpdateUser'],
-  [/^\/api\/admin\/bags$/, 'adminBags'],
   [/^\/api\/admin\/rewards$/, 'adminRewards', 'adminAddReward'],
   [/^\/api\/admin\/rewards\/(\d+)\/toggle$/, 'adminToggleReward'],
   [/^\/api\/admin\/stats$/, 'adminStats'],
@@ -192,15 +191,15 @@ $('logoutBtn').addEventListener('click', async () => {
 function renderMe() {
   if (!me || me.user.role !== 'participant') return;
   $('hdrPoints').textContent = me.points;
-  $('homePending').textContent = me.pending;
+  $('homePoints').textContent = me.points;
   $('homeSteps').textContent = (me.todaySteps + (walking ? shownSteps() : 0)).toLocaleString();
-  $('homeBags').textContent = me.todayBags;
+  $('homePosts').textContent = me.todayPosts;
   if (current === 'history') renderHistory();
 }
 function renderHistory() {
   const hl = $('historyList');
   if (!me || !me.history || !me.history.length) { hl.replaceChildren(el('p', { class: 'hint' }, 'まだ記録はありません。')); return; }
-  const LABEL = { wait: 'お店の確認待ち', ok: '確定', unused: '未使用', used: '使用済み', walk: '散歩の記録' };
+  const LABEL = { ok: 'ポイント獲得', unused: '未使用', used: '使用済み', walk: '散歩の記録' };
   hl.replaceChildren(...me.history.map((h) => {
     const amtCls = h.pt > 0 ? 'amt' : h.pt < 0 ? 'amt minus' : 'amt zero';
     const show = h.kind === 'coupon' && h.status === 'unused'
@@ -209,7 +208,7 @@ function renderHistory() {
       el('div', { class: 'body' },
         el('span', { class: 'label' }, fmtTime(h.at)),
         el('span', { class: 'ttl' }, h.label),
-        el('span', { class: h.status === 'wait' ? 'pill wait' : 'pill' }, LABEL[h.status] || ''),
+        el('span', { class: 'pill' }, LABEL[h.status] || ''),
         show),
       el('span', { class: amtCls }, h.pt > 0 ? `+${h.pt}` : h.pt < 0 ? `${h.pt}` : '—'));
   }));
@@ -247,18 +246,16 @@ $('reportForm').addEventListener('submit', async (e) => {
   const err = $('reportError');
   const btn = $('reportSubmit');
   err.textContent = '';
-  const bagNo = $('bagNo').value.trim().toUpperCase();
-  if (!/^[A-Z]-\d{4}$/.test(bagNo)) { err.textContent = '袋の番号は「A-0123」の形で入れてください。'; return; }
   const f = $('photo').files[0];
-  if (!f) { err.textContent = '袋の写真を撮ってください。'; return; }
+  if (!f) { err.textContent = '拾ったゴミの写真を撮ってください。'; return; }
   busy(btn, true);
   try {
     const [photo, pos] = await Promise.all([toJpeg(f), currentPos()]);
-    const r = await api('/api/reports', { bagNo, photo, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
+    const r = await api('/api/reports', { photo, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
     e.target.reset();
     $('photoPreview').hidden = true;
     await refreshMe();
-    $('homeNote').textContent = `送信しました。+${r.pt}pt が「確認待ち」でつきました。袋を協力店か回収場所に出してください。`;
+    $('homeNote').textContent = `投稿しました。+${r.pt}pt もらいました。`;
     go('home');
   } catch (ex) {
     err.textContent = ex.message;
@@ -406,21 +403,6 @@ $('walkStart').addEventListener('click', startWalk);
 $('walkStop').addEventListener('click', () => stopWalk(false));
 
 // ---------- 協力店 ----------
-$('confirmForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const out = $('confirmResult');
-  const btn = e.target.querySelector('button');
-  busy(btn, true);
-  try {
-    const r = await api('/api/shop/confirm-bag', { bagNo: $('cfBag').value.trim() });
-    out.replaceChildren(el('div', { class: 'card' },
-      el('span', { class: 'status' }, `確認しました：${r.bagNo}（${r.who}さん +${r.pt}pt）`),
-      r.photo ? el('img', { class: 'photo', src: r.photo, alt: '報告された袋の写真' }) : null));
-    e.target.reset();
-  } catch (ex) {
-    out.replaceChildren(el('p', { class: 'error' }, ex.message));
-  } finally { busy(btn, false); }
-});
 $('redeemForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = e.target.querySelector('button');
@@ -489,18 +471,6 @@ async function loadUsers() {
       el('div', { class: 'actions' }, ...acts)));
   }));
 }
-$('bagForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  $('bagError').textContent = '';
-  const btn = e.target.querySelector('button');
-  busy(btn, true);
-  try {
-    const r = await api('/api/admin/bags', { prefix: $('bPrefix').value.trim(), count: Number($('bCount').value) });
-    $('bagResult').replaceChildren(el('div', { class: 'card' },
-      el('span', { class: 'label' }, `${r.bags.length}枚発行しました。袋に書いて配ってください。`),
-      el('div', { class: 'bags' }, ...r.bags.map((b) => el('span', {}, b)))));
-  } catch (ex) { $('bagError').textContent = ex.message; } finally { busy(btn, false); }
-});
 async function loadAdminRewards() {
   const [users, rewards] = await Promise.all([api('/api/admin/users').catch(() => []), api('/api/admin/rewards').catch(() => [])]);
   const shops = users.filter((u) => u.role === 'shop' && u.active);
@@ -524,8 +494,8 @@ $('rewardForm').addEventListener('submit', async (e) => {
 async function loadStats() {
   const s = await api('/api/admin/stats').catch(() => null);
   if (!s) return;
-  const rows = [['参加者', `${s.participants}人`], ['協力店', `${s.shops}店`], ['発行した袋', `${s.bagsIssued}枚`],
-    ['確定した袋（累計）', `${s.bagsConfirmed}袋`], ['確定した袋（今月）', `${s.bagsThisMonth}袋`], ['確認待ちの袋', `${s.bagsWaiting}袋`],
+  const rows = [['参加者', `${s.participants}人`], ['協力店', `${s.shops}店`], 
+    ['投稿（累計）', `${s.posts}回`], ['投稿（今月）', `${s.postsThisMonth}回`],
     ['使われたクーポン', `${s.couponsUsed}枚`], ['今月の歩数（合計）', `${s.stepsThisMonth.toLocaleString()}歩`]];
   $('statsList').replaceChildren(...rows.map(([k, v]) => el('div', { class: 'card' }, el('span', { class: 'label' }, k), el('span', { class: 'mid' }, v))));
 }
