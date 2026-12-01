@@ -3,7 +3,8 @@
   --green:#2F7A3B; --green-d:#22592B; --orange:#C2571A; --red:#C62F22;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0}
+body{min-height:100vh;min-height:100dvh}
 body{
   font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
   background:var(--bg); color:var(--ink);
@@ -11,8 +12,9 @@ body{
   padding-bottom:calc(64px + env(safe-area-inset-bottom));
 }
 .top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
-.logo{border-radius:10px}
-.title{flex:1;display:flex;flex-direction:column}
+.logo{border-radius:10px;flex:none}
+.top .btn.text{flex:none;padding:0 4px;white-space:nowrap}
+.title{flex:1;min-width:0;display:flex;flex-direction:column}
 .sub{font-size:11px;color:var(--muted)}
 .name{font-size:19px;font-weight:700;color:var(--green)}
 .pt{display:flex;flex-direction:column;align-items:flex-end}
@@ -74,3 +76,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .actions{display:flex;flex-wrap:wrap;gap:6px}
 .photo{width:100%;max-height:240px;object-fit:cover;border-radius:12px}
 [hidden]{display:none !important}
+.top{gap:8px}
+.top .logo{width:32px;height:32px}
+.top .name{font-size:16px;white-space:nowrap}
+.title .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:374px){.top .logo{display:none}}
+@media (max-width:339px){.top .name{font-size:14px}.title .sub{display:none}.top .pt .num{font-size:18px}}
