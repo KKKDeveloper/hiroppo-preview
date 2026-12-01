@@ -110,7 +110,8 @@ document.querySelectorAll('main [data-go]').forEach((b) => b.addEventListener('c
 // ---------- ログイン ----------
 async function boot() {
   try {
-    me = await api('/api/me');
+    // この端末にログインの記録が無ければ、サーバーに聞かずにすぐログイン画面を出す
+    me = localStorage.getItem(TOKEN_KEY) ? await api('/api/me') : null;
   } catch (e) {
     me = null;
     // 電波が悪いだけのときはログイン画面に戻さない（ログアウトされたように見えるため）
@@ -119,12 +120,33 @@ async function boot() {
   $('retryBox').hidden = true;
   $('loginForm').hidden = false;
   if (!me) return showLogin();
+  enter();
+}
+function enter() {
   const role = me.user.role;
   $('hdrSub').textContent = role === 'shop' ? `${me.user.shopName}（協力店）` : `${me.user.displayName}さん（${ROLE_NAME[role]}）`;
   $('hdrPt').hidden = role !== 'participant';
   setupNav(role);
   renderMe();
   go(TABS[role][0][0]);
+}
+// ログインの返事だけで先に画面を出し、参加者のポイントと履歴は後から読む（往復を1回待たせない）
+async function enterFast(user) {
+  me = { user, loading: user.role === 'participant' };
+  enter();
+  if (!me.loading) return;
+  const mine = me; // 読み込み中にログアウト・読み直しがあれば me が別物になるので、古い結果で上書きしない
+  try {
+    const r = await api('/api/me');
+    if (me !== mine) return;
+    me = r;
+    renderMe();
+    if (current === 'exchange') loadRewards(); // ポイント不明のまま「不足」と出さない
+  } catch (e) {
+    if (me !== mine) return;
+    me = null;
+    if (e.status === 401) showLogin(); else showRetry(e.message);
+  }
 }
 function showRetry(message) {
   showLogin();
@@ -178,13 +200,14 @@ $('loginForm').addEventListener('submit', async (e) => {
   const btn = e.target.querySelector('button');
   $('loginError').textContent = '';
   busy(btn, true);
+  btn.textContent = 'ログインしています…';
   try {
-    await api('/api/auth/login', { loginId: $('loginId').value.trim(), password: $('loginPw').value });
+    const r = await api('/api/auth/login', { loginId: $('loginId').value.trim(), password: $('loginPw').value });
     $('loginPw').value = '';
-    await boot();
+    enterFast(r.user);
   } catch (err) {
     $('loginError').textContent = err.message;
-  } finally { busy(btn, false); }
+  } finally { busy(btn, false); btn.textContent = 'ログイン'; }
 });
 $('logoutBtn').addEventListener('click', async () => {
   if (walking) stopWalk(false);
@@ -197,6 +220,10 @@ $('logoutBtn').addEventListener('click', async () => {
 // ---------- 参加者：表示 ----------
 function renderMe() {
   if (!me || me.user.role !== 'participant') return;
+  if (me.loading) { // 読み込み前に 0 と見せない
+    for (const id of ['hdrPoints', 'homePoints', 'homeSteps', 'homePosts']) $(id).textContent = '…';
+    return;
+  }
   $('hdrPoints').textContent = me.points;
   $('homePoints').textContent = me.points;
   $('homeSteps').textContent = (me.todaySteps + (walking ? shownSteps() : 0)).toLocaleString();
@@ -205,6 +232,7 @@ function renderMe() {
 }
 function renderHistory() {
   const hl = $('historyList');
+  if (me && me.loading) { hl.replaceChildren(el('p', { class: 'hint' }, '読み込んでいます…')); return; }
   if (!me || !me.history || !me.history.length) { hl.replaceChildren(el('p', { class: 'hint' }, 'まだ記録はありません。')); return; }
   const LABEL = { ok: 'ポイント獲得', unused: '未使用', used: '使用済み', walk: '散歩の記録' };
   hl.replaceChildren(...me.history.map((h) => {
@@ -284,7 +312,7 @@ async function loadRewards() {
         el('span', { class: 'label' }, r.shop),
         el('span', { class: 'ttl' }, r.item),
         el('span', { class: 'amt' }, `${r.cost} pt`)),
-      el('button', { class: 'btn orange sm', disabled: !ok, onclick: (ev) => exchange(r, ev.target) }, ok ? '交換' : '不足'));
+      el('button', { class: 'btn orange sm', disabled: !ok, onclick: (ev) => exchange(r, ev.target) }, ok ? '交換' : me.loading ? '…' : '不足'));
   }));
 }
 async function exchange(r, btn) {
