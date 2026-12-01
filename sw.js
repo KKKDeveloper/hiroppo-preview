@@ -1,7 +1,8 @@
 // 画面一式だけを保存して、電波が弱くても開けるようにする。/api と地図タイルは保存しない。
-const CACHE = 'hiroppo-v10';
+const CACHE = 'hiroppo-v11';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
-  'config.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  'config.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'goods/cookie.svg', 'goods/anpan.svg', 'goods/drink.svg', 'goods/bread.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

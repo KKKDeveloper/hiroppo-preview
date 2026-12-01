@@ -99,8 +99,9 @@ function go(tab) {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === tab));
   $('logoutBtn').hidden = tab === 'login';
   window.scrollTo(0, 0);
+  if (tab !== 'report') stopCam();
   const load = {
-    walk: initMap, exchange: loadRewards, history: renderHistory,
+    walk: initMap, report: startCam, exchange: loadRewards, history: renderHistory,
     shopRewards: loadShopRewards, adminUsers: loadUsers, adminRewards: loadAdminRewards, adminStats: loadStats,
   }[tab];
   if (load) load();
@@ -250,13 +251,76 @@ function renderHistory() {
 }
 
 // ---------- 参加者：報告 ----------
-$('photo').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  const img = $('photoPreview');
-  if (!f) { img.hidden = true; return; }
-  img.src = URL.createObjectURL(f);
-  img.hidden = false;
+// アプリの中でカメラを開いて撮る（端末に保存済みの写真は選ばせない）。カメラの仕組みが無いブラウザだけ、端末のカメラアプリに頼る
+let shot = null, camStream = null, camSeq = 0;
+function setShot(blob) {
+  if ($('photoPreview').src) URL.revokeObjectURL($('photoPreview').src);
+  shot = blob;
+  $('photoPreview').hidden = !blob;
+  if (blob) $('photoPreview').src = URL.createObjectURL(blob); else $('photoPreview').removeAttribute('src');
+  $('reportSubmit').disabled = !blob;
+}
+function stopCam() {
+  camSeq++; // 起動待ちの途中なら、開いたカメラをすぐ閉じさせる
+  if (camStream) camStream.getTracks().forEach((t) => t.stop());
+  camStream = null;
+  $('camView').srcObject = null;
+  $('camView').hidden = true;
+  $('camShot').hidden = true;
+}
+function camFail(msg) { stopCam(); $('camMsg').textContent = msg; $('camStart').textContent = 'カメラを起動する'; $('camStart').hidden = false; }
+async function startCam() {
+  stopCam();
+  setShot(null);
+  $('reportError').textContent = '';
+  $('camStart').hidden = true;
+  const md = navigator.mediaDevices;
+  $('photoField').hidden = !!(md && md.getUserMedia);
+  $('camMsg').hidden = !$('photoField').hidden;
+  if (!md || !md.getUserMedia) { $('photo').value = ''; return; }
+  $('camMsg').textContent = 'カメラを準備しています…';
+  const seq = camSeq;
+  try {
+    const st = await md.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    if (seq !== camSeq) { st.getTracks().forEach((t) => t.stop()); return; }
+    camStream = st;
+    st.getVideoTracks()[0].addEventListener('ended', () => { if (camStream === st) camFail('カメラが止まりました。もう一度起動してください。'); });
+    const v = $('camView');
+    v.srcObject = st;
+    await v.play();
+    if (seq !== camSeq) return;
+    v.hidden = false;
+    $('camMsg').hidden = true;
+    $('camShot').hidden = false;
+  } catch (e) {
+    if (seq !== camSeq) return;
+    camFail(e && e.name === 'NotAllowedError' ? 'カメラが許可されていません。ブラウザの設定でこのサイトのカメラを許可してから、もう一度押してください。'
+      : e && e.name === 'NotFoundError' ? 'この端末ではカメラが見つかりません。' : 'カメラを開けませんでした。ほかのアプリでカメラを使っていたら閉じて、もう一度押してください。');
+    $('camMsg').hidden = false;
+  }
+}
+$('camStart').addEventListener('click', startCam);
+$('camShot').addEventListener('click', () => {
+  const v = $('camView');
+  if (!v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const seq = camSeq;
+  c.toBlob((b) => {
+    if (!b || seq !== camSeq) return;
+    stopCam();
+    setShot(b);
+    $('camStart').textContent = '撮り直す';
+    $('camStart').hidden = false;
+  }, 'image/jpeg', 0.92);
 });
+// 画面を離れたらカメラを切り、戻ったら（まだ撮っていなければ）開き直す
+document.addEventListener('visibilitychange', () => {
+  if (current !== 'report' || shot || !$('photoField').hidden) return;
+  if (document.hidden) stopCam(); else startCam();
+});
+$('photo').addEventListener('change', (e) => setShot((e.target.files && e.target.files[0]) || null));
 // 写真は長い辺を1280pxまで縮め、JPEGにして送る（通信量を減らし、位置などの付加情報も落とす）
 async function toJpeg(file) {
   const bmp = await createImageBitmap(file);
@@ -282,23 +346,29 @@ $('reportForm').addEventListener('submit', async (e) => {
   const btn = $('reportSubmit');
   const label = btn.textContent;
   err.textContent = '';
-  const f = $('photo').files[0];
+  const f = shot;
   if (!f) { err.textContent = '拾ったゴミの写真を撮ってください。'; return; }
   busy(btn, true);
+  busy($('camStart'), true);
   btn.textContent = '送っています…（混んでいると1分ほど）';
   try {
     const r = await api('/api/reports', { photo: await toJpeg(f) }); // 位置は取らない・送らない（自宅の場所が分かるおそれがあるため）
     e.target.reset();
-    $('photoPreview').hidden = true;
+    setShot(null);
     await refreshMe();
     $('homeNote').textContent = `投稿しました。+${r.pt}pt もらいました。`;
     go('home');
   } catch (ex) {
     err.textContent = ex.message;
-  } finally { btn.textContent = label; busy(btn, false); }
+  } finally { btn.textContent = label; btn.disabled = !shot; busy($('camStart'), false); }
 });
 
 // ---------- 参加者：交換 ----------
+// 商品の絵。goods/ に置いた名前だけを使う（シートに書かれた任意のURLは読み込まない）
+const goodsSrc = (k) => (/^[a-z0-9-]{1,30}$/.test(k || '') ? `goods/${k}.svg` : null);
+function goodsImg(k) {
+  return goodsSrc(k) ? el('img', { class: 'goods', src: goodsSrc(k), alt: '', width: 72, height: 72, onerror: (e) => { e.target.hidden = true; } }) : null;
+}
 async function loadRewards() {
   const list = await api('/api/rewards').catch(() => []);
   const rl = $('rewardList');
@@ -306,7 +376,7 @@ async function loadRewards() {
   rl.replaceChildren(...list.map((r) => {
     const ok = me.points >= r.cost;
     return el('div', { class: 'item' },
-      el('div', { class: 'badge', 'aria-hidden': 'true' }, (r.shop || '?').slice(0, 1)),
+      goodsImg(r.image) || el('div', { class: 'badge', 'aria-hidden': 'true' }, (r.shop || '?').slice(0, 1)),
       el('div', { class: 'body' },
         el('span', { class: 'label' }, r.shop),
         el('span', { class: 'ttl' }, r.item),
@@ -321,10 +391,12 @@ async function exchange(r, btn) {
     const c = await api('/api/exchange', { rewardId: r.id });
     await refreshMe();
     loadRewards();
-    showCoupon(c.shop, c.item, c.code);
+    showCoupon(c.shop, c.item, c.code, r.image);
   } catch (e) { alert(e.message); busy(btn, false); }
 }
-function showCoupon(shop, item, code) {
+function showCoupon(shop, item, code, image) {
+  $('cpImg').hidden = !goodsSrc(image);
+  if (goodsSrc(image)) $('cpImg').src = goodsSrc(image); else $('cpImg').removeAttribute('src');
   $('cpShop').textContent = shop;
   $('cpItem').textContent = item;
   $('cpCode').textContent = code;

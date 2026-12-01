@@ -90,10 +90,16 @@
     <section id="tab-report" class="tab">
       <h2>拾ったゴミを投稿する</h2>
       <form id="reportForm" novalidate>
-        <label class="field">拾ったゴミの写真を撮る
-          <input id="photo" type="file" accept="image/*" capture="environment" required>
+        <div class="cam">
+          <video id="camView" playsinline muted hidden></video>
+          <img id="photoPreview" alt="撮った写真" hidden>
+          <p id="camMsg" class="hint" role="status">カメラを準備しています…</p>
+        </div>
+        <button class="btn green" type="button" id="camShot" hidden>撮る</button>
+        <button class="btn outline" type="button" id="camStart" hidden>カメラを起動する</button>
+        <label class="field" id="photoField" hidden>このブラウザではカメラを直接開けません。ここから撮ってください。
+          <input id="photo" type="file" accept="image/*" capture="environment">
         </label>
-        <img id="photoPreview" class="preview" alt="撮った写真" hidden>
         <p class="hint">投稿した日時を記録します。場所は記録しません。1日にもらえるのは30ptまでです。</p>
         <p class="error" id="reportError" role="alert"></p>
         <button class="btn orange" type="submit" id="reportSubmit">投稿する（+1pt）</button>
@@ -174,6 +180,7 @@
   <dialog id="couponDlg">
     <div class="coupon">
       <span class="label" id="cpShop"></span>
+      <img id="cpImg" class="goods lg" alt="" hidden>
       <span class="mid" id="cpItem"></span>
       <div class="qr"><span>クーポン番号</span><strong id="cpCode"></strong></div>
       <p class="note">お店でこの画面を見せてください。</p>
