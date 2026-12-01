@@ -55,13 +55,20 @@ async function api(path, body) {
   const payload = { ...(body || {}), action, token: localStorage.getItem(TOKEN_KEY) || undefined };
   if (id !== undefined) payload.id = id;
   let out;
-  try {
-    // text/plain で送る（Apps Script は事前確認の通信に答えられないため）
-    const res = await fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' });
-    out = await res.json();
-  } catch (_) {
-    throw new Error('通信に失敗しました。電波のよい所でやり直してください。');
+  // 大勢が同時に使うと断られることがある。何度送っても結果が変わらない操作だけ、間をあけて自動で送り直す
+  const canRetry = ['report', 'login', 'me'].includes(action);
+  for (let n = 0; ; n++) {
+    out = null;
+    try {
+      const res = await fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' });
+      out = await res.json();
+    } catch (_) { /* 通信の失敗、または混雑でGoogleがエラー画面を返した */ }
+    if (out && out.status !== 503) break;
+    if (!canRetry || n >= (action === 'me' ? 1 : 4) || navigator.onLine === false) break;
+    if (action === 'report') payload.retry = true;
+    await new Promise((r) => setTimeout(r, 1500 * (n + 1) + Math.random() * 3000));
   }
+  if (!out) throw new Error('通信に失敗しました。電波のよい所でやり直してください。');
   if (!out.ok) {
     if (out.status === 401) localStorage.removeItem(TOKEN_KEY);
     const e = new Error(out.error || '通信に失敗しました。');
@@ -245,10 +252,12 @@ $('reportForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const err = $('reportError');
   const btn = $('reportSubmit');
+  const label = btn.textContent;
   err.textContent = '';
   const f = $('photo').files[0];
   if (!f) { err.textContent = '拾ったゴミの写真を撮ってください。'; return; }
   busy(btn, true);
+  btn.textContent = '送っています…（混んでいると1分ほど）';
   try {
     const [photo, pos] = await Promise.all([toJpeg(f), currentPos()]);
     const r = await api('/api/reports', { photo, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
@@ -259,7 +268,7 @@ $('reportForm').addEventListener('submit', async (e) => {
     go('home');
   } catch (ex) {
     err.textContent = ex.message;
-  } finally { busy(btn, false); }
+  } finally { btn.textContent = label; busy(btn, false); }
 });
 
 // ---------- 参加者：交換 ----------
