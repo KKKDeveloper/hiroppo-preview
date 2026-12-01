@@ -287,8 +287,7 @@ $('reportForm').addEventListener('submit', async (e) => {
   busy(btn, true);
   btn.textContent = '送っています…（混んでいると1分ほど）';
   try {
-    const [photo, pos] = await Promise.all([toJpeg(f), currentPos()]);
-    const r = await api('/api/reports', { photo, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
+    const r = await api('/api/reports', { photo: await toJpeg(f) }); // 位置は取らない・送らない（自宅の場所が分かるおそれがあるため）
     e.target.reset();
     $('photoPreview').hidden = true;
     await refreshMe();
